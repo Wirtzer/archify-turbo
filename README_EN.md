@@ -1,3 +1,11 @@
+# Archify Turbo
+
+Archify Turbo builds on [tt-a1i’s Archify](https://github.com/tt-a1i/archify) with a shorter guide for authoring workflows and an optional Mermaid flowchart importer. Both paths use Archify’s native renderer and quality checks.
+
+[Mermaid input guide](archify/references/mermaid-workflow.md) · [Compact workflow guide](archify/references/workflow-quick-start.md)
+
+## Upstream Archify documentation
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/archify-lockup-dark.svg" />
