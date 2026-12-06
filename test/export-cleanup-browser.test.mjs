@@ -241,17 +241,16 @@ test('Export cleanup preserves canonical artifacts and live interaction state', 
   // Private checks supplement the real public exports. The hook exists only in
   // this disposable test artifact; production receives no testing interface.
   const html = fs.readFileSync(files.architecture, 'utf8');
-  let cleanup = html.match(/function cleanExportClone\(clone\) \{[\s\S]*?\n      \}/)?.[0];
-  if (!cleanup && process.env.ARCHIFY_EXPORT_BASELINE_DIR) {
+  let cleanupReference = /\bfunction cleanExportClone\(clone\)\s*\{/.test(html) ? 'cleanExportClone' : null;
+  if (!cleanupReference && process.env.ARCHIFY_EXPORT_BASELINE_DIR) {
     const start = html.indexOf('        // View transforms and neighborhood focus');
     const end = html.indexOf('        var vb = svg.viewBox.baseVal;', start);
     assert.ok(start >= 0 && end > start);
-    cleanup = `function cleanExportClone(clone) {\n${html.slice(start, end)}return canonicalStateClean;\n}`;
+    cleanupReference = `function cleanExportClone(clone) {\n${html.slice(start, end)}return canonicalStateClean;\n}`;
   }
-  assert.ok(cleanup, 'the extracted cleanup implementation is present');
-  const cleanupReference = html.includes('function cleanExportClone(clone)') ? 'cleanExportClone' : cleanup;
-  const hooked = html.replace('      function download(blob, filename) {',
-    `      window.exportCleanupTest = { serialize: serializeSvg, clean: ${cleanupReference} };\n      function download(blob, filename) {`);
+  assert.ok(cleanupReference, 'the extracted cleanup implementation is present');
+  const hooked = html.replace(/\bfunction download\(blob,\s*filename\)\s*\{/,
+    match => `window.exportCleanupTest = { serialize: serializeSvg, clean: ${cleanupReference} };\n${match}`);
   assert.notEqual(hooked, html);
   const privateFile = path.join(scratch, 'private.html');
   fs.writeFileSync(privateFile, hooked);

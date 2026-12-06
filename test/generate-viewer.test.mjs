@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { generateViewer } from '../scripts/generate-viewer.mjs';
+import { assembleViewer, generateViewer } from '../scripts/generate-viewer.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const marker = '/* ARCHIFY:READER_LAYOUT */';
@@ -32,6 +32,7 @@ function fixture(t) {
   fs.mkdirSync(path.join(root, 'scripts'));
   fs.mkdirSync(path.join(root, 'archify/assets'), { recursive: true });
   fs.mkdirSync(path.join(root, 'archify/renderers/shared'), { recursive: true });
+  fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(root, 'node_modules'), 'junction');
   const analysisClient = 'archify/modules/code-analysis/overlay/client';
   fs.mkdirSync(path.join(root, analysisClient), { recursive: true });
   fs.copyFileSync(path.join(repoRoot, analysisClient, 'entry.css'), path.join(root, analysisClient, 'entry.css'));
@@ -88,14 +89,13 @@ test('the generated Viewer declares color-scheme for the chosen theme', (t) => {
   assert.match(generated, /<meta name="color-scheme" content="dark light">/);
   // Bare color-scheme declarations (not prefers-color-scheme queries) must
   // sit in their own theme block, so native browser UI follows data-theme.
-  const darkBlock = generated.indexOf('[data-theme="dark"] {');
-  const lightBlock = generated.indexOf('[data-theme="light"] {');
-  const darkDecl = generated.search(/(?<!prefers-)color-scheme:\s*dark/);
-  const lightDecl = generated.search(/(?<!prefers-)color-scheme:\s*light/);
-  assert.ok(darkBlock !== -1, 'dark theme block exists');
-  assert.ok(lightBlock !== -1, 'light theme block exists');
-  assert.ok(darkDecl > darkBlock && darkDecl < lightBlock, 'color-scheme: dark lives in the dark theme block');
-  assert.ok(lightDecl > lightBlock, 'color-scheme: light lives in the light theme block');
+  const css = generated.match(/<style id="archify-viewer-style">([\s\S]*?)<\/style>/)?.[1];
+  assert.ok(css, 'Viewer styles exist');
+  for (const theme of ['dark', 'light']) {
+    const declarations = css.match(new RegExp(`\\[data-theme=(?:"${theme}"|${theme})\\]\\s*\\{([^}]*)\\}`))?.[1];
+    assert.ok(declarations, `${theme} theme block exists`);
+    assert.match(declarations, new RegExp(`(?:^|;)\\s*color-scheme:\\s*${theme}\\s*(?:;|$)`));
+  }
 });
 
 test('Viewer generation runs through a preserved symlink entry', (t) => {
@@ -137,9 +137,17 @@ test('importing the generator with an unavailable entry path does not run or thr
 
 test('editing any authoritative source requires explicit regeneration', (t) => {
   const f = fixture(t);
-  for (const input of [f.shell, ...Object.keys(fragments).map(fragment => f[fragment])]) {
+  const sources = [
+    [f.shell, '<!-- source change -->'],
+    [f.viewerCss, ':root { --test-source-change: 1; }'],
+    [f.analysisEntry, ':root { --test-source-change: 1; }'],
+    ...Object.keys(fragments)
+      .filter(fragment => !['viewerCss', 'analysisEntry'].includes(fragment))
+      .map(fragment => [f[fragment], 'console.log("Viewer test source change");']),
+  ];
+  for (const [input, change] of sources) {
     const previous = fs.readFileSync(f.output);
-    fs.appendFileSync(input, '\n/* source change */\n');
+    fs.appendFileSync(input, `\n${change}\n`);
     const stale = f.run('--check');
     assert.equal(stale.status, 1);
     assert.match(stale.stderr, /stale.*generate:viewer/);
@@ -148,6 +156,15 @@ test('editing any authoritative source requires explicit regeneration', (t) => {
     assert.equal(f.run('--check').status, 0);
     assert.notDeepEqual(fs.readFileSync(f.output), previous);
   }
+});
+
+test('comments in compacted Viewer source do not make the artifact stale', (t) => {
+  const f = fixture(t);
+  generateViewer({ root: f.root });
+  fs.appendFileSync(f.viewerCss, '\n/* documentation only */\n');
+  fs.appendFileSync(f.camera, '\n// documentation only\n');
+  const checked = f.run('--check');
+  assert.equal(checked.status, 0, checked.stderr);
 });
 
 test('a missing generated template is stale and can be regenerated', (t) => {
@@ -173,7 +190,7 @@ test('assembly failure matrix preserves a valid artifact', { concurrency: false 
   // Marker rejection depends on source structure, not production bundle size.
   // The CLI tests above and below retain the complete authoritative sources.
   const shellSlots = Object.values(fragments).filter(slot => ![cleanupMarker, viewerCssMarker, analysisEntryMarker].includes(slot));
-  fs.writeFileSync(f.shell, `<style>\n${viewerCssMarker}\n</style><style>\n${analysisEntryMarker}\n</style><script>\n${shellSlots.join('\n')}\n</script>\n`);
+  fs.writeFileSync(f.shell, `<style id="archify-viewer-style">\n${viewerCssMarker}\n</style><style>\n${analysisEntryMarker}\n</style><script id="archify-viewer">\n${shellSlots.join('\n')}\n</script>\n`);
   for (const fragment of Object.keys(fragments)) {
     fs.writeFileSync(f[fragment], `/* ${fragment} source */\n${fragment === 'export' ? `${cleanupMarker}\n` : ''}`);
   }
@@ -211,7 +228,7 @@ test('assembly preserves literal replacement tokens, Unicode and source line end
   const f = fixture(t);
   const reader = '// $& $\' $` $$ 中文 \u{1f5fa}\r\n(function () {})();\r\n';
   const css = '/* === TOKENS === */\r\n:root { --x: 1; }\r\n';
-  fs.writeFileSync(f.shell, `<style>${viewerCssMarker}</style><style>${analysisEntryMarker}</style><script>\r\n${focusMarker}${routeMarker}${lensMarker}${intentMarker}${finderMarker}${outlineMarker}${treeMarker}${motionMarker}${radarMarker}${cameraMarker}${chromeMarker}${exportMarker}${marker}</script>\n`);
+  fs.writeFileSync(f.shell, `<style id="archify-viewer-style">${viewerCssMarker}</style><style>${analysisEntryMarker}</style><script id="archify-viewer">\r\n${focusMarker}${routeMarker}${lensMarker}${intentMarker}${finderMarker}${outlineMarker}${treeMarker}${motionMarker}${radarMarker}${cameraMarker}${chromeMarker}${exportMarker}${marker}</script>\n`);
   fs.writeFileSync(f.viewerCss, css);
   fs.writeFileSync(f.analysisEntry, css);
   fs.writeFileSync(f.export, reader + cleanupMarker);
@@ -228,8 +245,6 @@ test('assembly preserves literal replacement tokens, Unicode and source line end
   fs.writeFileSync(f.route, reader);
   fs.writeFileSync(f.focus, reader);
   fs.writeFileSync(f.reader, reader);
-  const generated = f.run();
-  assert.equal(generated.status, 0, generated.stderr);
   // The viewer.css file is inlined inside the <style> block. The marker sits
   // at column 0 inside the shell so every line of the CSS gets a 4-space
   // reindent, including the first. The <script> block then contains the JS
@@ -238,10 +253,9 @@ test('assembly preserves literal replacement tokens, Unicode and source line end
   // ends flush with the closing </style> tag.
   const indentedCss = css.split('\n').map((line) => line.length === 0 ? line : '    ' + line).join('\n');
   assert.equal(
-    fs.readFileSync(f.output, 'utf8'),
-    `<style>${indentedCss}</style><style>${indentedCss}</style><script>\r\n${reader}${reader}${reader}${reader}${reader}${reader}${reader}${reader}${reader}${reader}${reader}${reader}${reader}${reader}</script>\n`,
+    assembleViewer({ root: f.root }),
+    `<style id="archify-viewer-style">${indentedCss}</style><style>${indentedCss}</style><script id="archify-viewer">\r\n${reader.repeat(14)}</script>\n`,
   );
-  assert.equal(f.run('--check').status, 0);
 });
 
 test('an invalid invocation cannot silently regenerate the template', (t) => {

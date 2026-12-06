@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { transformSync } from 'esbuild';
 import { sameEntry } from '../archify/renderers/shared/path-semantics.mjs';
 
 const defaultRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,8 +42,7 @@ function reindent(source, spaces) {
     .join('\n');
 }
 
-export function generateViewer({ root = defaultRoot, check = false } = {}) {
-  const output = path.join(root, 'archify/assets/template.html');
+export function assembleViewer({ root = defaultRoot } = {}) {
   let generated = fs.readFileSync(path.join(root, 'viewer/template.source.html'), 'utf8');
   for (const [marker, file, indent = 0] of fragments) {
     const source = fs.readFileSync(path.join(root, 'viewer', file), 'utf8');
@@ -65,6 +65,35 @@ export function generateViewer({ root = defaultRoot, check = false } = {}) {
     // including characters with String.replace semantics.
     generated = parts[0] + reindent(source, indent) + tail;
   }
+  return generated;
+}
+
+function minifyInline(html, { tag, id, loader, sourcefile }) {
+  const opening = `<${tag} id="${id}">`;
+  const start = html.indexOf(opening);
+  const contentStart = start + opening.length;
+  const end = html.indexOf(`</${tag}>`, contentStart);
+  if (start === -1 || end === -1 || html.indexOf(opening, contentStart) !== -1) {
+    throw new Error(`Viewer source must contain exactly one ${id} block.`);
+  }
+  const { code } = transformSync(html.slice(contentStart, end), {
+    loader,
+    sourcefile,
+    charset: 'utf8',
+    legalComments: 'inline',
+    minifyWhitespace: true,
+    minifyIdentifiers: false,
+    minifySyntax: false,
+    treeShaking: false,
+  });
+  return `${html.slice(0, contentStart)}\n${code}  ${html.slice(end)}`;
+}
+
+export function generateViewer({ root = defaultRoot, check = false } = {}) {
+  const output = path.join(root, 'archify/assets/template.html');
+  let generated = assembleViewer({ root });
+  generated = minifyInline(generated, { tag: 'style', id: 'archify-viewer-style', loader: 'css', sourcefile: 'viewer/viewer.css' });
+  generated = minifyInline(generated, { tag: 'script', id: 'archify-viewer', loader: 'js', sourcefile: 'viewer/template.source.html' });
   const artifacts = [
     [output, generated],
     [path.join(root, 'archify/story/native-motion.js'), fs.readFileSync(path.join(root, 'viewer/motion-governor.js'), 'utf8')],

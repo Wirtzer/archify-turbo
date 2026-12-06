@@ -126,14 +126,14 @@ test('Reader Layout preserves final-artifact behavior across its ownership bound
     function variant(name, { ratio, undeclaredFit = false, beforeViewer = '' } = {}) {
       let html = fs.readFileSync(artifacts.architecture, 'utf8');
       if (ratio !== undefined) assert.match(html, /<svg\b[^>]*\bviewBox="[^"]+"/, 'Reader viewBox fixture anchor');
-      if (beforeViewer) assert.ok(html.includes('  <script>\n    var Archify = {};'), 'Reader setup fixture anchor');
+      if (beforeViewer) assert.ok(html.includes('  <script id="archify-viewer">'), 'Reader setup fixture anchor');
       if (ratio !== undefined) html = html.replace(/(<svg\b[^>]*\bviewBox=")[^"]+(")/, (_, start, end) => `${start}0 0 ${ratio * 1000} 1000${end}`);
       if (undeclaredFit) {
         // Ratio-only cases must not inherit the compiler's independent
         // intrinsic-height eligibility declaration from the source fixture.
         html = html.replace(/<svg\b[^>]*>/, root => root.replace(' data-reader-fit="intrinsic-height"', ''));
       }
-      if (beforeViewer) html = html.replace('  <script>\n    var Archify = {};', () => `  <script>${beforeViewer}</script>\n  <script>\n    var Archify = {};`);
+      if (beforeViewer) html = html.replace('  <script id="archify-viewer">', () => `  <script>${beforeViewer}</script>\n  <script id="archify-viewer">`);
       const file = path.join(scratch, `${name}.html`);
       fs.writeFileSync(file, html);
       return file;
@@ -434,8 +434,9 @@ test('Reader Layout preserves final-artifact behavior across its ownership bound
       const uncapped = path.join(scratch, 'compact-table-uncapped-control.html');
       // Keep identical automatic eligibility and authored geometry; only remove
       // the SVG enlargement cap to establish the normal outer reader area.
-      assert.ok(original.includes('var MAX_AUTOMATIC_SCALE = 1.5;'));
-      fs.writeFileSync(uncapped, original.replace('var MAX_AUTOMATIC_SCALE = 1.5;',
+      const scaleCap = /\bvar MAX_AUTOMATIC_SCALE\s*=\s*1\.5;/;
+      assert.match(original, scaleCap);
+      fs.writeFileSync(uncapped, original.replace(scaleCap,
         'var MAX_AUTOMATIC_SCALE = Infinity;'));
       async function area() {
         return evaluate(`(function () {
@@ -823,11 +824,11 @@ test('Reader Layout preserves final-artifact behavior across its ownership bound
       // Isolate the 1px height-rounding boundary from a prior settle cap: the
       // cap can otherwise mask the wrong fit decision on this same canvas.
       const html = fs.readFileSync(shortWideFile, 'utf8');
-      const capAnchor = '        var width = Math.max(minWidth, Math.min(maxWidth, desiredWidth, settledCap || desiredWidth));';
-      assert.ok(html.includes(capAnchor), 'the test fixture can isolate the fit decision');
+      const capAnchor = /\bvar width\s*=\s*Math\.max\(minWidth,\s*Math\.min\(maxWidth,\s*desiredWidth,\s*settledCap\s*\|\|\s*desiredWidth\)\);/;
+      assert.match(html, capAnchor, 'the test fixture can isolate the fit decision');
       const forcedCapFile = path.join(path.dirname(shortWideFile), 'short-wide-sequence-forced-cap.html');
       fs.writeFileSync(forcedCapFile, html.replace(capAnchor,
-        '        if (automaticSequence && viewBox.width === 560 && viewBox.height === 327) settledCap = 0;\n' + capAnchor));
+        match => 'if (automaticSequence && viewBox.width === 560 && viewBox.height === 327) settledCap = 0;\n' + match));
       await load(forcedCapFile, { width: 1396, height: 480 });
       const forcedCap = await stage('short-wide-sequence-forced-cap');
       assert.equal(forcedCap.sourceWidth, 560, 'exercise the reproduced 560 × 327 boundary');

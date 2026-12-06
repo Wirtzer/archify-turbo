@@ -13,7 +13,7 @@ export const CAMO_MAX_BYTES = 5 * 1024 * 1024;
 
 const FONT_FALLBACK = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'Noto Sans Mono CJK SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', monospace";
 const SVG_RULE_RE = /^(svg\b|\.c-|\.t-|\.a-|\.m-)/;
-const CANVAS_SCOPE = '.diagram-container > svg';
+const CANVAS_SCOPE_RE = /\.diagram-container\s*>\s*svg(?![\w-])/;
 const INTERACTIVE_PSEUDO_RE = /:(hover|focus|focus-visible|focus-within|active)\b/;
 const DROPPED_PROPERTY_RE = /^(transition|animation|cursor|will-change|pointer-events)(-|$)/;
 const ROOT_SVG_LAYOUT_PROPERTIES = new Set(['width', 'min-width', 'max-width', 'display', 'transform-origin', 'height']);
@@ -184,7 +184,13 @@ function extractViewerToolbar(html, css, rules) {
   };
 }
 
-const COMPOUND_TOKEN_RE = /^(?::root|html|svg|body|\*|\[data-[a-z-]+(?:="[^"]*")?\]|:not\(\[data-[a-z-]+(?:="[^"]*")?\]\))/;
+const ATTRIBUTE_VALUE = /(?:"[^"]*"|'[^']*'|[\w-]+)/.source;
+const DATA_ATTRIBUTE = '\\[data-([a-z-]+)(?:=(' + ATTRIBUTE_VALUE + '))?\\]';
+const THEME_OR_PRESET_ATTRIBUTE = '\\[data-(?:theme|preset)=' + ATTRIBUTE_VALUE + '\\]';
+const DATA_ATTRIBUTE_RE = new RegExp(DATA_ATTRIBUTE);
+const COMPOUND_TOKEN_RE = new RegExp('^(?::root\\b|html\\b|svg\\b|body\\b|\\*|' + DATA_ATTRIBUTE + '|:not\\(' + DATA_ATTRIBUTE + '\\))');
+const HTML_THEME_SCOPE_RE = new RegExp('^html(?:' + THEME_OR_PRESET_ATTRIBUTE + ')+$');
+const SVG_THEME_SCOPE_RE = new RegExp('^svg(?:' + THEME_OR_PRESET_ATTRIBUTE + ')*$');
 
 function compoundMatchesRoot(compound, root, { allowBody = false } = {}) {
   let rest = compound.trim();
@@ -196,18 +202,15 @@ function compoundMatchesRoot(compound, root, { allowBody = false } = {}) {
     rest = rest.slice(token.length);
     if (token === 'body' && !allowBody) return false;
     const negated = token.startsWith(':not(');
-    const attribute = token.match(/\[data-([a-z-]+)(?:="([^"]*)")?\]/);
+    const attribute = token.match(DATA_ATTRIBUTE_RE);
     if (!attribute) continue;
-    const [, name, value] = attribute;
+    const [, name, rawValue] = attribute;
+    const value = rawValue?.replace(/^["']|["']$/g, '');
     const present = Object.hasOwn(root, name);
     const matches = present && (value === undefined || root[name] === value);
     if (negated ? matches : !matches) return false;
   }
   return true;
-}
-
-function hasCombinator(selector) {
-  return /[\s>+~]/.test(selector.replace(/\([^)]*\)/g, '').replace(/"[^"]*"/g, ''));
 }
 
 export function resolveThemeVariables(rules, { theme, preset }) {
@@ -216,7 +219,7 @@ export function resolveThemeVariables(rules, { theme, preset }) {
   for (const rule of rules) {
     if (rule.media) continue;
     const parts = splitTopLevel(rule.selector, ',');
-    if (!parts.some((part) => !hasCombinator(part) && compoundMatchesRoot(part, root))) continue;
+    if (!parts.some((part) => compoundMatchesRoot(part, root))) continue;
     for (const declaration of rule.declarations) {
       if (declaration.property.startsWith('--')) variables.set(declaration.property, declaration.value);
     }
@@ -354,23 +357,24 @@ function compileSingleMix(inner) {
 
 function rescopeSelectorPart(part, root, switchable) {
   if (INTERACTIVE_PSEUDO_RE.test(part)) return null;
-  const canvasIndex = part.indexOf(CANVAS_SCOPE);
-  if (canvasIndex !== -1) {
-    const prefix = part.slice(0, canvasIndex).trim();
+  const canvas = part.match(CANVAS_SCOPE_RE);
+  if (canvas) {
+    const prefix = part.slice(0, canvas.index).trim();
+    const suffix = part.slice(canvas.index + canvas[0].length);
     if (switchable) {
       // Viewer canvas paint rules use theme/preset on html. Match those same
       // attributes on the embedded SVG so the rules survive image serialization.
-      if (prefix && !/^html(?:\[data-(?:preset|theme)="[^"]+"\])+$/.test(prefix)) return null;
-      return `svg${prefix.slice(4)}${part.slice(canvasIndex + CANVAS_SCOPE.length)}`;
+      if (prefix && !HTML_THEME_SCOPE_RE.test(prefix)) return null;
+      return `svg${prefix.slice(4)}${suffix}`;
     }
     if (prefix && !compoundMatchesRoot(prefix, root)) return null;
-    return `svg[data-preset="${root.preset}"][data-theme="${root.theme}"]${part.slice(canvasIndex + CANVAS_SCOPE.length)}`;
+    return `svg[data-preset="${root.preset}"][data-theme="${root.theme}"]${suffix}`;
   }
   if (!SVG_RULE_RE.test(part)) return null;
   if (!switchable && part.startsWith('svg')) {
     const compoundEnd = part.search(/[\s>+~]/);
     const compound = compoundEnd === -1 ? part : part.slice(0, compoundEnd);
-    if (!/^svg(\[data-(theme|preset)="[^"]*"\])*$/.test(compound)) return part;
+    if (!SVG_THEME_SCOPE_RE.test(compound)) return part;
     if (!compoundMatchesRoot(compound, root)) return null;
   }
   return part;

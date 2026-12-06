@@ -42,8 +42,9 @@ test('Focus preserves semantic selection, relationships, reachability and shared
   function variant(name, setup) {
     files[name] = path.join(scratch, name + '.html');
     const original = fs.readFileSync(files.architecture, 'utf8');
-    assert.ok(original.includes('    var Archify = {};'), 'Focus fixture anchor');
-    fs.writeFileSync(files[name], original.replace('    var Archify = {};', setup + '\n    var Archify = {};'));
+    const anchor = '<script id="archify-viewer">';
+    assert.ok(original.includes(anchor), 'Focus fixture anchor');
+    fs.writeFileSync(files[name], original.replace(anchor, () => `<script>${setup}</script>\n${anchor}`));
   }
   variant('graph', graphSetup);
   variant('no-geometry', graphSetup + `document.querySelector('[data-edge-key="f"] path').remove();`);

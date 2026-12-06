@@ -30,15 +30,15 @@ node archify/bin/archify.mjs compare architecture archify/examples/checkout-plat
 bytes. Rebuild other affected examples and distribution outputs according to
 [Contributing](../CONTRIBUTING.md#packages-and-generated-artifacts).
 
-Assembly inserts JavaScript fragments verbatim at fixed markers.
-The CSS fragment is authored at column zero and reindented four spaces when it
-is inserted into the shell's `<style>` block; this preserves the delivered
-template bytes while keeping the standalone source easy to edit.
-Reader, Chrome Layout, Camera, Radar, Motion Governor, Finder, Intent Trace, Semantic Lens, Route Probe, Focus and Export
-extractions preserve delivered HTML bytes. Export cleanup adds a
-private function and a call, changing script bytes but preserving cleanup order
-and SVG output. All JavaScript fragments retain classic-script scope and
-initialization order.
+The builder assembles the JavaScript fragments in classic-script order and
+inlines the primary Viewer stylesheet. Then it minifies whitespace in both
+assembled blocks at build time. The standalone HTML carries those blocks,
+the embedded fonts and notices, and each diagram's SVG and data. The renderer
+uses the generated template directly, including for offline delivery.
+
+Use the [Viewer pytest checks](../test/pytest/README.md) to compare a build with
+an original checkout and run the affected native checks through pytest.
+
 Generated output is not a second editing
 surface; release identity changes also belong in `template.source.html`.
 

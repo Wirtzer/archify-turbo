@@ -125,7 +125,7 @@ test('baked SVGs use the same stylesheet variables the Viewer resolves per theme
     const svg = bakeSvg(canonical, { theme: 'dark', preset, diagramType: 'sequence', styles });
     assert.equal(rootAttributes(svg)['data-preset'], preset);
     assert.doesNotThrow(() => parseXml(svg));
-    assert.match(styleText(svg), new RegExp(`svg\\[data-preset="${preset}"\\]`), 'preset rules are rescoped to the root');
+    assert.match(styleText(svg), new RegExp(`svg\\[data-preset=(?:"${preset}"|${preset})\\]`), 'preset rules are rescoped to the root');
   }
 });
 
@@ -180,6 +180,25 @@ test('stylesheet collection rescopes canvas selectors, keeps per-type classes an
   assert.doesNotMatch(collected, /:hover|cursor|transition/, 'interaction-only declarations are dropped');
   assert.match(collected, /svg \.t-label \{ font-weight: 600; \}/);
   assert.doesNotMatch(collected, /display: none/, 'media-scoped rules are skipped');
+});
+
+test('compacted theme and canvas selectors retain static and switchable paint rules', () => {
+  const rules = parseStylesheet(`
+    [data-theme=dark]{--ink:#246}
+    [data-theme=light]{--ink:#fff}
+    html[data-preset=signal-flow][data-theme=dark] .diagram-container>svg .c-service{fill:var(--ink)}
+    svg[data-preset=editorial] .c-service{fill:red}
+  `);
+  const root = { theme: 'dark', preset: 'signal-flow' };
+  const variables = resolveThemeVariables(rules, root);
+  assert.equal(variables.get('--ink'), '#246');
+  assert.deepEqual(collectSvgRules(rules, { ...root, variables }), [
+    'svg[data-preset="signal-flow"][data-theme="dark"] .c-service { fill: #246; }',
+  ]);
+  assert.deepEqual(collectSvgRules(rules, { ...root, variables, switchable: true }), [
+    'svg[data-preset=signal-flow][data-theme=dark] .c-service { fill: var(--ink); }',
+    'svg[data-preset=editorial] .c-service { fill: red; }',
+  ]);
 });
 
 test('--animate-flow adds a finite, freezing pulse only for sequence and dataflow without touching the viewBox', () => {
