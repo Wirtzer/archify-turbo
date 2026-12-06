@@ -6,24 +6,21 @@ Archify Turbo builds on [tt-a1i’s Archify](https://github.com/tt-a1i/archify) 
 
 ## Workflow A/B results
 
-Shorter prompts used **16.8% fewer model tokens to create workflows**. Targeted repairs used **19.6% fewer model tokens**. Both builds needed the same number of retries.
+The first compact workflow guide used **47.2% fewer model tokens** than original Archify. Compared with the previous Turbo build, the latest update used **16.8% fewer tokens for creation** and **19.6% fewer for repairs**.
 
-| Measure | Archify Turbo before this update (`f9b4fae`) | Shorter prompts and targeted repairs (`815ded4`) |
-| --- | ---: | ---: |
-| Creation model tokens | 354,940 | 295,470 |
-| Creation median end-to-end time | 51.15 s | 29.88 s |
-| Creation retries across 8 runs | 4 | 4 |
-| Repair model tokens | 118,244 | 95,066 |
-| Repair median end-to-end time | 29.43 s | 5.76 s |
-| Extra retries across 4 seeded repairs | 0 | 0 |
+| A/B comparison | Model tokens | Median end-to-end time | Retries |
+| --- | ---: | ---: | ---: |
+| Original Archify → first compact guide · workflow creation | 47.2% fewer | 52.4% lower | 66.7% fewer |
+| Previous Turbo → updated Turbo · workflow creation | 16.8% fewer | 41.6% lower | 0% change |
+| Previous Turbo → updated Turbo · seeded workflow repairs | 19.6% fewer | 80.4% lower | Zero in both builds |
 
-Both arms used GPT-6 Luna through Codex CLI with the same renderer and quality profile. Each arm created four workflows twice, split between JSON and Mermaid, and repaired two deliberately faulty diagrams twice. Either arm could return a local patch or corrected source. Token totals sum reported input and output across attempts, with cache hits counted once as input.
+**Original Archify** is upstream v3.3.4 at [`a6bc02e`](https://github.com/tt-a1i/archify/commit/a6bc02e150bc12c9394433d16fb063d03a046769), tested with its original workflow instructions. The first comparison isolates the [compact guide (`179273d`)](https://github.com/Wirtzer/archify-turbo/commit/179273d) across eight workflow creation pairs. The latest comparison measures [shorter prompts and targeted repairs (`815ded4`)](https://github.com/Wirtzer/archify-turbo/commit/815ded4) against [previous Turbo (`f9b4fae`)](https://github.com/Wirtzer/archify-turbo/commit/f9b4fae), which already included the compact guide, Mermaid input and viewer minification. Each row reports its own measured baseline.
 
-Wall time includes model calls and local checks. The updated build was faster in 4 of 8 creation pairs and 3 of 4 repair pairs. The median paired savings were 0.58 s for creation and 23.94 s for repair. Timing varied across runs.
+The studies used GPT-6 Luna through Codex CLI and Archify's native quality checks. Token totals include input and output across attempts. Wall time includes model calls and local checks. The compact guide was faster in 6 of 8 pairs. The latest update was faster in 4 of 8 creation pairs and 3 of 4 seeded repair pairs. Individual timings varied.
 
 ### Pytest quality checks
 
-All 24 outputs passed the same native showcase validation, delivery, provenance and Chrome checks. Pytest verified lane ownership, exact labels, directed edges, named branches and requested vertical placement. Seeded tests reproduced a node overlap and an undeclared Mermaid endpoint, rejected out-of-scope patches, and verified the repaired diagrams. Pytest also ran 89 native regression checks and an installed-package smoke test. A blinded review found all 24 screenshots readable at 1440 × 900. [Viewer minification regression tests](test/pytest/README.md)
+All 24 outputs in the latest A/B passed the same native showcase validation, delivery, provenance and Chrome checks. Pytest verified lane ownership, exact labels, directed edges, named branches and requested vertical placement. Seeded tests reproduced a node overlap and an undeclared Mermaid endpoint, rejected out-of-scope patches, and verified the repaired diagrams. Pytest also ran 89 native regression checks and an installed-package smoke test. A blinded review found all 24 screenshots readable at 1440 × 900. [Viewer minification regression tests](test/pytest/README.md)
 
 ## Upstream Archify documentation
 
