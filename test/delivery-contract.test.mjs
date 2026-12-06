@@ -5,7 +5,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const skill = readFileSync(path.join(here, '..', 'archify', 'SKILL.md'), 'utf8');
+const entry = readFileSync(path.join(here, '..', 'archify', 'SKILL.md'), 'utf8');
+const skill = readFileSync(path.join(here, '..', 'archify', 'references', 'skill-full.md'), 'utf8');
 const delivery = readFileSync(path.join(here, '..', 'archify', 'references', 'delivery-contract.md'), 'utf8');
 const schemaReadme = readFileSync(path.join(here, '..', 'archify', 'schemas', 'README.md'), 'utf8');
 
@@ -34,6 +35,11 @@ const browserSection = delivery.match(/## Automated browser evidence[\s\S]*?## O
 const perceptualReviewSection = delivery.match(/## Perceptual review[\s\S]*?## Handoff receipt/)?.[0] ?? '';
 
 test('ordinary handoff uses one deterministic finalizer without image capability', () => {
+  assert.match(entry, /existing candidates/);
+  assert.match(entry, /\]\(references\/skill-full\.md\)/);
+  assert.match(entry, /archify\.mjs finalize workflow <candidate\.json> <output\.html> --quality showcase --json/);
+  assert.match(entry, /passing `finalize` receipt covers validation, delivery, strict provenance, and browser checks/);
+  assert.doesNotMatch(entry, /archify\.mjs deliver /);
   const handoffStart = skill.indexOf('## Existing candidate handoff');
   const authoringStart = skill.indexOf('## Native diagram authoring');
   assert.ok(handoffStart >= 0, 'existing candidate handoff section exists');
@@ -65,7 +71,7 @@ test('required browser evidence stays deterministic and capture-free', () => {
 
 test('delivery, browser evidence, capture evidence, and perceptual review remain distinct', () => {
   assert.match(skill, /When reporting verification details, distinguish artifact checks, browser evidence, captures, and actual perceptual review/);
-  assert.match(skill, /Delivery contract\]\(references\/delivery-contract\.md\)/);
+  assert.match(skill, /Delivery contract\]\(delivery-contract\.md\)/);
   for (const [name, source] of [['delivery contract', delivery]]) {
     assert.match(source, /deliver[\s\S]*deterministic/i, name);
     assert.match(source, /browser-check[\s\S]*browser evidence/i, name);

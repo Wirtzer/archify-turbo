@@ -7,13 +7,14 @@ import { parse } from 'yaml';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const skillRoot = path.join(here, '..', 'archify');
-const skill = readFileSync(path.join(skillRoot, 'SKILL.md'), 'utf8');
+const entry = readFileSync(path.join(skillRoot, 'SKILL.md'), 'utf8');
+const skill = readFileSync(path.join(skillRoot, 'references', 'skill-full.md'), 'utf8');
 const defaults = readFileSync(path.join(skillRoot, 'references', 'authoring-defaults.md'), 'utf8');
 const updateAwareness = readFileSync(path.join(skillRoot, 'references', 'update-awareness.md'), 'utf8');
 const authoringContract = readFileSync(path.join(skillRoot, 'references', 'authoring-contract.md'), 'utf8');
 const explainerAuthoring = readFileSync(path.join(skillRoot, 'references', 'explainer-authoring.md'), 'utf8');
 const repositoryRoot = path.join(skillRoot, '..');
-const frontmatter = skill.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+const frontmatter = entry.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
 const companionRoot = path.join(repositoryRoot, 'archify-pr');
 const companionSkill = readFileSync(path.join(companionRoot, 'SKILL.md'), 'utf8');
 const companionFrontmatter = companionSkill.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
@@ -35,31 +36,47 @@ test('skill description is portable across 1024-character runtimes and remains s
   assert.match(description, /Use when/i);
 });
 
-test('literal packaged-skill path references resolve inside the installed skill root', () => {
-  const references = [...skill.matchAll(/`((?:assets|bin|examples|explainer|recipes|references|renderers|schemas|scripts)\/[^`\s]+)`/g)]
-    .map((match) => match[1])
-    .filter((reference) => !/[<>{}*\[\]]/.test(reference));
-
-  assert.ok(references.length > 0, 'expected literal packaged-skill references');
-  for (const reference of new Set(references)) {
-    assert.equal(existsSync(path.join(skillRoot, reference)), true, `SKILL.md references missing packaged path ${reference}`);
+test('packaged-skill path references resolve from the entry and its guides', () => {
+  for (const [owner, source] of [
+    ['SKILL.md', entry],
+    ['references/skill-full.md', skill],
+    ['references/workflow-repair.md', readFileSync(path.join(skillRoot, 'references', 'workflow-repair.md'), 'utf8')],
+  ]) {
+    const literalReferences = [...source.matchAll(/`((?:assets|bin|examples|explainer|recipes|references|renderers|schemas|scripts)\/\S+?)`/g)]
+      .map((match) => match[1])
+      .filter((reference) => !/[`<>{}*\[\]]/.test(reference));
+    const links = [...source.matchAll(/\]\(((?:[\w-]+\/|\.\.\/)*[\w-]+\.md)(?:#([^)]*))?\)/g)];
+    assert.ok(literalReferences.length + links.length > 0, `${owner} must link to packaged instructions`);
+    for (const reference of new Set(literalReferences)) {
+      assert.ok(existsSync(path.join(skillRoot, reference)), `${owner} references missing packaged path ${reference}`);
+    }
+    for (const [, file, anchor] of links) {
+      const linkedPath = path.join(skillRoot, path.dirname(owner), file);
+      assert.ok(existsSync(linkedPath), `${owner} links to missing packaged path ${file}`);
+      if (anchor) {
+        const headings = [...readFileSync(linkedPath, 'utf8').matchAll(/^#+ (.+)$/gm)]
+          .map((match) => match[1].toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-'));
+        assert.ok(headings.includes(anchor), `${owner} links to missing heading ${file}#${anchor}`);
+      }
+    }
   }
 });
 
-test('main skill stays a bounded authoring router with progressive references', () => {
-  const lines = skill.trimEnd().split('\n');
-  assert.ok(lines.length <= 160, `SKILL.md is ${lines.length} lines; keep the entrypoint at 160 or fewer`);
-  for (const reference of [
-    'references/authoring-contract.md',
-    'references/viewer-runtime.md',
-    'references/delivery-contract.md',
-  ]) {
-    assert.match(skill, new RegExp(reference.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-    assert.equal(existsSync(path.join(skillRoot, reference)), true, `${reference} must ship with the skill`);
+test('main skill stays a compact workflow router with progressive references', () => {
+  const lines = entry.trimEnd().split('\n');
+  assert.ok(lines.length <= 60, `SKILL.md is ${lines.length} lines; keep the entrypoint at 60 or fewer`);
+  assert.match(entry, /\]\(references\/skill-full\.md\)/);
+  for (const reference of ['authoring-contract.md', 'viewer-runtime.md', 'delivery-contract.md']) {
+    assert.ok(
+      skill.includes(`](${reference})`) || skill.includes(`\`references/${reference}\``),
+      `${reference} must be reachable through the full guide`,
+    );
+    assert.ok(existsSync(path.join(skillRoot, 'references', reference)), `${reference} must ship with the skill`);
   }
 });
 
 test('update awareness is notification-only and never replaces the requested workflow', () => {
+  assert.match(entry, /`update\.noticeRequired`[^\n]*\]\(references\/skill-full\.md#update-awareness\)/);
   assert.match(skill + updateAwareness, /`finalize` and standalone `deliver` include `update`/);
   assert.match(skill + updateAwareness, /`update\.noticeRequired`[\s\S]*final response/i);
   assert.match(skill + updateAwareness, /several diagrams[\s\S]*once in the final response/i);
@@ -67,7 +84,7 @@ test('update awareness is notification-only and never replaces the requested wor
   assert.match(skill, /Snooze or ignore a reminder only when the user explicitly asks/);
   assert.match(updateAwareness, /explicitly asks to pause or stop[\s\S]*--snooze "<eventKey>"[\s\S]*--ignore "<eventKey>"[\s\S]*Never run them on your own initiative/);
   assert.match(updateAwareness, /Keep the installed version unchanged/i);
-  assert.doesNotMatch(skill, /npx skills update|gh skill update/i);
+  assert.doesNotMatch(entry + skill, /npx skills update|gh skill update/i);
 });
 
 test('language behavior stays within the bounded locale contract', () => {
@@ -206,7 +223,7 @@ test('failed explainers leave a text answer without a page link', () => {
 });
 
 test('a delivered explainer ends its reply with a descriptive absolute-path link', () => {
-  for (const [name, text] of [['SKILL.md', skill], ['explainer-authoring.md', explainerAuthoring]]) {
+  for (const [name, text] of [['skill-full.md', skill], ['explainer-authoring.md', explainerAuthoring]]) {
     assert.match(text, /conclusion in one to three lines/, `${name} keeps a directly readable conclusion`);
     assert.match(text, /last line, a Markdown link[^\n]*descriptive title in the user's language/, `${name} puts the link last`);
     assert.match(text, /\[查看测试报告\]\(\/abs\/path\/test-report\.html\)/, `${name} shows a descriptive link example`);

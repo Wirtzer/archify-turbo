@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const skillRoot = path.resolve(here, '..', 'archify');
 const repoRoot = path.resolve(skillRoot, '..');
-const skill = fs.readFileSync(path.join(skillRoot, 'SKILL.md'), 'utf8');
+const entry = fs.readFileSync(path.join(skillRoot, 'SKILL.md'), 'utf8');
+const skill = fs.readFileSync(path.join(skillRoot, 'references', 'skill-full.md'), 'utf8');
 const delivery = fs.readFileSync(path.join(skillRoot, 'references', 'delivery-contract.md'), 'utf8');
 const readme = fs.readFileSync(path.join(repoRoot, 'README.md'), 'utf8');
 const english = fs.readFileSync(path.join(repoRoot, 'README_EN.md'), 'utf8');
@@ -15,6 +16,8 @@ const chinese = fs.readFileSync(path.join(repoRoot, 'README_ZH.md'), 'utf8');
 const japanese = fs.readFileSync(path.join(repoRoot, 'README_JA.md'), 'utf8');
 
 test('preview contract: the skill keeps live preview explicit, desktop-only, and last-good', () => {
+  assert.match(entry, /\]\(references\/skill-full\.md#delivery\)[^\n]*preview/);
+  assert.match(skill, /explicitly requested immediate preview[\s\S]*\]\(delivery-contract\.md#optional-opening\)/);
   assert.match(delivery, /archify\.mjs preview <type> <input>\.json <output>\.html/);
   assert.match(delivery, /active desktop authoring loop/i);
   assert.match(delivery, /previous verified revision on screen and on disk/i);

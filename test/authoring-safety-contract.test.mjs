@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const skillRoot = path.resolve(__dirname, '..', 'archify');
-const skill = fs.readFileSync(path.join(skillRoot, 'SKILL.md'), 'utf8');
+const skill = fs.readFileSync(path.join(skillRoot, 'references', 'skill-full.md'), 'utf8');
 const authoringDefaults = fs.readFileSync(path.join(skillRoot, 'references', 'authoring-defaults.md'), 'utf8');
 const authoringContract = fs.readFileSync(
   path.join(skillRoot, 'references', 'authoring-contract.md'),
@@ -42,8 +42,8 @@ test('visual-check stays a pending sidecar receipt instead of a polish claim', (
     path.join(skillRoot, 'references', 'delivery-contract.md'),
     'utf8',
   );
-  assert.match(skill, /Optional capture evidence\]\(references\/delivery-contract\.md#optional-capture-evidence\)/);
-  assert.match(skill, /references\/delivery-contract\.md/);
+  assert.match(skill, /Optional capture evidence\]\(delivery-contract\.md#optional-capture-evidence\)/);
+  assert.match(skill, /\]\(delivery-contract\.md\)/);
   assert.match(deliveryContract, /Both browser commands inspect the exact delivered HTML without modifying or rerendering it/);
 
   assert.match(deliveryContract, /visual-check <output\.html> --summary/);

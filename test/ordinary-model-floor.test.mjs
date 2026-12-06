@@ -998,13 +998,27 @@ test('benchmark documentation locks the fair-run and truthful-evidence contract'
   }
 });
 
-test('packaged skill keeps first-draft rules inline and repair contracts behind reachable triggers', () => {
+test('packaged skill keeps its compact workflow path and full authoring guidance reachable', () => {
   const read = (file) => fs.readFileSync(path.join(skillRoot, file), 'utf8');
-  const skill = read('SKILL.md');
+  const entry = read('SKILL.md');
+  const skill = read('references/skill-full.md');
+  const workflowRepair = read('references/workflow-repair.md');
   const defaults = read('references/authoring-defaults.md');
   const authoring = read('references/authoring-contract.md');
   const delivery = read('references/delivery-contract.md');
   const repository = read('references/repository-authoring.md');
+  for (const reference of ['workflow-quick-start', 'mermaid-workflow', 'skill-full', 'workflow-repair']) {
+    assert.ok(entry.includes(`](references/${reference}.md)`), `workflow entry links to ${reference}`);
+  }
+  assert.match(entry, /write the complete `candidate\.json` in one pass/);
+  assert.match(entry, /Skip preliminary CLI checks for the first draft/);
+  assert.match(entry, /Use showcase quality unless the user requests standard/);
+  assert.match(entry, /Keep the source unchanged during the run/);
+  assert.match(entry, /For other failures, use \[Failed finalize and candidate repair\]\(references\/delivery-contract\.md#failed-finalize-and-candidate-repair\)/);
+  assert.match(workflowRepair, /`workflow\/node-overlap`[\s\S]*`supportedFixes`[\s\S]*editing only the named `\/nodes\/N\/col`/);
+  assert.match(workflowRepair, /`Mermaid line N`[\s\S]*Correct only the mistaken endpoint on that line to the intended declared ID/);
+  assert.match(workflowRepair, /delivery-contract\.md#failed-finalize-and-candidate-repair/);
+  assert.match(workflowRepair, /Keep the same quality profile[\s\S]*Claim successful delivery only after `finalize` passes/);
   const authoringStart = skill.indexOf('## Native diagram authoring');
   const authoringEnd = skill.indexOf('## Update awareness', authoringStart);
   assert.ok(authoringStart >= 0, 'native diagram authoring section exists');
@@ -1012,7 +1026,7 @@ test('packaged skill keeps first-draft rules inline and repair contracts behind 
   const fastPath = skill.slice(authoringStart, authoringEnd);
   assert.match(skill, /## Existing candidate handoff[\s\S]*run `finalize` first as one CLI invocation/);
   assert.match(fastPath, /exact schema and example paths in the Type router without listing their directories/);
-  assert.match(fastPath, /references\/authoring-defaults\.md/);
+  assert.match(fastPath, /\]\(authoring-defaults\.md\)/);
   assert.match(fastPath, /bounded batch separate from project documents and complete schemas/);
   assert.match(fastPath, /recover any missing section before writing/);
   assert.match(fastPath, /write the complete candidate directly without planning coordinates in prose/);
@@ -1022,7 +1036,8 @@ test('packaged skill keeps first-draft rules inline and repair contracts behind 
   assert.match(fastPath, /finalize <type> <candidate\.json> <output\.html> --repo-root <repo-root> --quality showcase --json/);
   assert.match(fastPath, /standalone commands only for a separate request or focused failure diagnosis/);
   assert.match(fastPath, /A non-zero exit is never success/);
-  assert.match(fastPath, /references\/delivery-contract\.md#failed-finalize-and-candidate-repair/);
+  assert.match(fastPath, /`workflow\/node-overlap`[^\n]*\]\(workflow-repair\.md#native-node-overlap\)/);
+  assert.match(fastPath, /\]\(delivery-contract\.md#failed-finalize-and-candidate-repair\)/);
   const repair = delivery.match(/## Failed finalize and candidate repair[\s\S]*?(?=\n## |$)/)?.[0] ?? '';
   assert.match(repair, /candidateFrozen: true/);
   assert.match(repair, /--candidate-sha256/);
@@ -1038,7 +1053,7 @@ test('packaged skill keeps first-draft rules inline and repair contracts behind 
   assert.match(defaults, /card alone cannot qualify an otherwise unconditional arrow/);
   assert.match(repository, /local-only[\s\S]*SSH origin, unsupported forge/);
   assert.match(repository, /actual write or execution\s+site and the conditions/);
-  for (const instructions of [skill, defaults]) {
+  for (const instructions of [entry, skill, defaults]) {
     assert.doesNotMatch(instructions, /(?:at most|no more than|maximum of|cap(?:ped)? at|limit(?:ed)? to)\s+\d+\s+(?:nodes?|components?|relationships?)/i);
   }
   assert.match(defaults, /recoverable failure needs a real transition back/);
