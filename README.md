@@ -6,20 +6,31 @@ Archify Turbo builds on [tt-a1i’s Archify](https://github.com/tt-a1i/archify) 
 
 ## Workflow A/B results
 
-Against original Archify, **Archify Turbo used 50.3% fewer model tokens, cut median workflow creation time by 27.9%, and halved retries**.
+Against original Archify, **Archify Turbo used 50.3% fewer model tokens to create workflows and produced 22.6% smaller standalone HTML diagrams**.
 
-| Original Archify → Archify Turbo | Model tokens | Median end-to-end time | Retries |
-| --- | ---: | ---: | ---: |
-| Create a workflow | 50.3% fewer | 27.9% lower | 50.0% fewer |
-| Repair a seeded node overlap | 38.8% fewer | 30.4% lower | Zero in both builds |
+| Task | Measure | Change from original Archify to Turbo |
+| --- | --- | ---: |
+| Create a workflow | Model tokens | 50.3% fewer |
+| Create a workflow | Median end-to-end time | 27.9% lower |
+| Create a workflow | Retries | 50.0% fewer |
+| Repair a seeded node overlap | Model tokens | 38.8% fewer |
+| Repair a seeded node overlap | Median end-to-end time | 30.4% lower |
+| Repair a seeded node overlap | Retries | Zero in both builds |
+| Open a saved diagram | Standalone HTML file size | 22.6% smaller |
+| Open a saved diagram | Time to first visible paint | 0.0% change |
+| Open a saved diagram | Time until the viewer is ready | 0.2% lower |
 
 We ran the same four native JSON workflow requests twice on the packaged builds, plus two paired runs of a deliberately overlapping node. Both builds used GPT-6 Luna through Codex CLI. Token totals include input, output and retries. Wall time includes model calls and Archify checks. Turbo was faster in 7 of 8 creation pairs and 1 of 2 repair pairs. The repair result is based on one defect and two repetitions.
+
+For size and opening, we rendered identical workflow, architecture, sequence, ERD and tree inputs with both builds. The median HTML reduction was 22.6% raw and 15.2% with gzip. Opening times use the median of 80 paired changes across two offline Chrome sessions. Viewer readiness includes fonts and layout stability. The measured opening differences were small and varied from run to run.
 
 The baseline was [original Archify v3.3.4 (`a6bc02e`)](https://github.com/tt-a1i/archify/commit/a6bc02e150bc12c9394433d16fb063d03a046769). The other arm was [current Archify Turbo (`f13faf3`)](https://github.com/Wirtzer/archify-turbo/commit/f13faf3bb05ce76e1fe7eac9ebdd00e9045befbb).
 
 ### Pytest quality checks
 
 All 20 outputs in the direct A/B passed native showcase validation, delivery, provenance and Chrome checks. Pytest verified lanes, labels, directed edges, named branches and requested placement. It also verified both builds rejected the seeded overlap and accepted the scoped fix. All 20 screenshots passed a blinded readability review. Earlier checks covered 89 native regressions, Mermaid endpoint repairs and the installed package. [Viewer minification regression tests](test/pytest/README.md)
+
+The size and opening comparison passed 35 pytest checks covering desktop and mobile rendering, light and dark themes, viewer controls, SVG export and rejection of invalid input. [Viewer regression tests](test/pytest/README.md)
 
 ### Earlier A/B tests
 
