@@ -1,8 +1,29 @@
 # Archify Turbo
 
-Archify Turbo builds on [tt-a1i’s Archify](https://github.com/tt-a1i/archify) with a shorter guide for authoring workflows and an optional Mermaid flowchart importer. Both paths use Archify’s native renderer and quality checks.
+Archify Turbo builds on [tt-a1i’s Archify](https://github.com/tt-a1i/archify) with shorter workflow prompts, targeted repairs, an optional Mermaid flowchart importer and a minified viewer. JSON and Mermaid both produce interactive HTML through Archify’s native renderer and quality checks.
 
-[Mermaid input guide](archify/references/mermaid-workflow.md) · [Compact workflow guide](archify/references/workflow-quick-start.md)
+[Mermaid input guide](archify/references/mermaid-workflow.md) · [Compact workflow guide](archify/references/workflow-quick-start.md) · [Targeted repair guide](archify/references/workflow-repair.md) · [Download Archify Turbo ZIP](archify.zip)
+
+## Workflow A/B results
+
+Shorter prompts used **16.8% fewer model tokens to create workflows**. Targeted repairs used **19.6% fewer model tokens**. Both builds needed the same number of retries.
+
+| Measure | Archify Turbo before this update (`f9b4fae`) | Shorter prompts and targeted repairs (`815ded4`) |
+| --- | ---: | ---: |
+| Creation model tokens | 354,940 | 295,470 |
+| Creation median end-to-end time | 51.15 s | 29.88 s |
+| Creation retries across 8 runs | 4 | 4 |
+| Repair model tokens | 118,244 | 95,066 |
+| Repair median end-to-end time | 29.43 s | 5.76 s |
+| Extra retries across 4 seeded repairs | 0 | 0 |
+
+Both arms used GPT-6 Luna through Codex CLI with the same renderer and quality profile. Each arm created four workflows twice, split between JSON and Mermaid, and repaired two deliberately faulty diagrams twice. Either arm could return a local patch or corrected source. Token totals sum reported input and output across attempts, with cache hits counted once as input.
+
+Wall time includes model calls and local checks. The updated build was faster in 4 of 8 creation pairs and 3 of 4 repair pairs. The median paired savings were 0.58 s for creation and 23.94 s for repair. Timing varied across runs.
+
+### Pytest quality checks
+
+All 24 outputs passed the same native showcase validation, delivery, provenance and Chrome checks. Pytest verified lane ownership, exact labels, directed edges, named branches and requested vertical placement. Seeded tests reproduced a node overlap and an undeclared Mermaid endpoint, rejected out-of-scope patches, and verified the repaired diagrams. Pytest also ran 89 native regression checks and an installed-package smoke test. A blinded review found all 24 screenshots readable at 1440 × 900. [Viewer minification regression tests](test/pytest/README.md)
 
 ## Upstream Archify documentation
 
