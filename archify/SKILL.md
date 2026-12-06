@@ -80,7 +80,7 @@ For an everyday subject, keep the same diagram modes and semantic types, then na
 
 ## Mermaid input
 
-Read Mermaid for topology and meaning, then author fresh Archify JSON; do not mechanically render Mermaid styling.
+For a Mermaid workflow in the [supported flowchart subset](references/mermaid-workflow.md), run `import-mermaid` and then `finalize workflow`. For other Mermaid inputs, read their topology and meaning and author fresh Archify JSON with the native guides.
 
 - `flowchart` / `graph` → `workflow`, or `architecture` for a component map.
 - `sequenceDiagram` → `sequence`; participants become semantic participants and arrows become messages.
