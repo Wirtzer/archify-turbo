@@ -64,7 +64,7 @@ Cursor、Claude Code、Codex CLI、OpenCode で利用できます。その他の
 **AI エージェントに任せる。** 次の文をそのまま貼り付けてください:
 
 ```text
-Install Archify for me by reading https://raw.githubusercontent.com/tt-a1i/archify/main/llms.txt
+Install Archify Turbo for me by reading https://raw.githubusercontent.com/Wirtzer/archify-turbo/main/llms.txt
 ```
 
 エージェントにこう送ってください:
@@ -78,7 +78,7 @@ the API checks Redis, and a cache miss queries PostgreSQL and fills the cache.
 
 **リポジトリは不要です:** 説明から始めることも、リポジトリを読ませてソースに基づくアーキテクチャ図を作らせることもできます。
 
-[エージェントを選ぶ](https://archify.si/start.html?agent=cursor&type=architecture) · [インストールの詳細と更新チェック](#クイックスタート)
+[インストールの詳細と更新チェック](#クイックスタート)
 
 ## 質問すると、1 ページで答えが返る
 
@@ -233,7 +233,7 @@ Export メニューから PNG をクリップボードにコピーしたり、�
 次の文をそのまま貼り付けてください:
 
 ```text
-Install Archify for me by reading https://raw.githubusercontent.com/tt-a1i/archify/main/llms.txt
+Install Archify Turbo for me by reading https://raw.githubusercontent.com/Wirtzer/archify-turbo/main/llms.txt
 ```
 
 確認なしでインストールすることもできます。`--agent` は 1 つ、または切り替え対象ごとに繰り返します（`cursor`、`codex`、`claude-code`、`opencode`、`github-copilot`）。`--copy` はシンボリックリンクではなくファイルをコピーします:
@@ -241,16 +241,16 @@ Install Archify for me by reading https://raw.githubusercontent.com/tt-a1i/archi
 Cursor のみにインストールする場合:
 
 ```bash
-npx -y skills@latest add https://archify.si --skill archify --skill archify-pr --agent cursor --global --copy --yes
+npx -y skills@latest add Wirtzer/archify-turbo --skill archify --skill archify-pr --agent cursor --global --copy --yes
 ```
 
 または、5 つすべてのエージェントが必要な場合のみ:
 
 ```bash
-npx -y skills@latest add https://archify.si --skill archify --skill archify-pr --agent cursor --agent codex --agent claude-code --agent opencode --agent github-copilot --global --copy --yes
+npx -y skills@latest add Wirtzer/archify-turbo --skill archify --skill archify-pr --agent cursor --agent codex --agent claude-code --agent opencode --agent github-copilot --global --copy --yes
 ```
 
-既定のインストールには `archify-pr` コンパニオンが含まれます。ドキュメント、ロックファイル、整形などの小さな変更では静かに待機し、PR の準備中で実質的な diff があるときだけ図を提案します。エージェントのグローバルルールファイルに `[archify pr: on-demand]` を書くと提案を止められます。`/archify` だけを残す場合は `npx -y skills@latest remove archify-pr --agent cursor --global --yes` でコンパニオンを削除できます（プロジェクトのみのインストールでは `--global` を省きます）。すでに `/archify` だけを入れている場合は、`npx -y skills@latest add https://archify.si --skill archify-pr --agent cursor --global --copy --yes` でコンパニオンを追加できます。
+既定のインストールには `archify-pr` コンパニオンが含まれます。ドキュメント、ロックファイル、整形などの小さな変更では静かに待機し、PR の準備中で実質的な diff があるときだけ図を提案します。エージェントのグローバルルールファイルに `[archify pr: on-demand]` を書くと提案を止められます。`/archify` だけを残す場合は `npx -y skills@latest remove archify-pr --agent cursor --global --yes` でコンパニオンを削除できます（プロジェクトのみのインストールでは `--global` を省きます）。すでに `/archify` だけを入れている場合は、`npx -y skills@latest add Wirtzer/archify-turbo --skill archify-pr --agent cursor --global --copy --yes` でコンパニオンを追加できます。
 
 <details>
 <summary>その他のインストール方法と更新チェックの詳細</summary>
@@ -258,12 +258,8 @@ npx -y skills@latest add https://archify.si --skill archify --skill archify-pr -
 インストールせずに試す場合:
 
 ```bash
-npx skills use tt-a1i/archify@archify --agent codex
+npx skills use Wirtzer/archify-turbo@archify --agent codex
 ```
-
-[DSH コミュニティ版（任意）](integrations/deepseek-harness/README.md): `dsh plugin --profile web add @tt-a1i/archify-dsh@1.2.0`
-
-[エージェント切り替え](https://archify.si/start.html?agent=cursor&type=architecture)は `cursor`、`codex`、`claude-code`、`opencode`、`github-copilot` に対応しています。
 
 Archify は固定の安定版マニフェストを GET して任意の更新リマインダーを表示することがありますが、更新をダウンロードしたりインストールしたりすることはありません。チェックに成功すると次回まで約 24 時間（±20%）待機し、失敗した場合はアクティブに使用していれば 6 時間後、その後は 24 時間後に再試行します。サーバーが受け取るのは通常の HTTP メタデータ（IP と時刻）だけで、バージョン、Agent、プロジェクトデータ、プロンプト、アカウント／デバイス ID、ETag は送信されません。更新するかどうか、いつ更新するかは常にあなたが決めます。`ARCHIFY_UPDATE_CHECK_DISABLED=1` を設定すると、ネットワーク通信とリマインダー状態の書き込みを無効化できます。時間のかかる確認はバックグラウンドで完了し、次回の納品時に通知できます。更新がある場合、幅と空きに余裕のある図では上部バーに、その他のページではフッターに閉じられる通知が表示されます。通知はオフラインで動作し、通信は行いません。Agent 用の更新プロンプトをワンクリックでコピーでき、リリースノートへのリンクもあります。`--no-update-notice` を指定するか `ARCHIFY_UPDATE_NOTICE_DISABLED=1` を設定すると、ページは変更されません。
 

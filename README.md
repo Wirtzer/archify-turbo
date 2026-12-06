@@ -4,6 +4,8 @@ Archify Turbo builds on [tt-a1i’s Archify](https://github.com/tt-a1i/archify) 
 
 [Mermaid input guide](archify/references/mermaid-workflow.md) · [Compact workflow guide](archify/references/workflow-quick-start.md) · [Targeted repair guide](archify/references/workflow-repair.md) · [Download Archify Turbo ZIP](archify.zip)
 
+[Install Archify Turbo](#quick-start)
+
 ## Workflow A/B results
 
 Against original Archify, **Archify Turbo used 50.3% fewer model tokens to create workflows and produced 22.6% smaller standalone HTML diagrams**.
@@ -115,7 +117,7 @@ Works with Cursor, Claude Code, Codex CLI, and OpenCode. See installation option
 **With an AI agent.** Paste this:
 
 ```text
-Install Archify for me by reading https://raw.githubusercontent.com/tt-a1i/archify/main/llms.txt
+Install Archify Turbo for me by reading https://raw.githubusercontent.com/Wirtzer/archify-turbo/main/llms.txt
 ```
 
 Send this to your agent:
@@ -129,7 +131,7 @@ Then continue: “Add authentication”, “Highlight the cache-miss path”, or
 
 **No repository is required:** start with a description, or ask your agent to read a repository for a source-backed architecture diagram.
 
-[Choose your agent](https://archify.si/start.html?agent=cursor&type=architecture) · [Installation details and update checks](#quick-start) · [Create and check diagrams with your agent](https://archify.si/agent-diagrams)
+[Installation details and update checks](#quick-start) · [Create and check diagrams with your agent](https://archify.si/agent-diagrams)
 
 ## Ask a question, get a one-page answer
 
@@ -301,7 +303,7 @@ Open [`examples/web-app.html`](examples/web-app.html) locally to try the complet
 
 ## Quick start
 
-**Current stable version:** `v3.3.4`. See [Changelog](CHANGELOG.md#334--2026-12-01).
+Archify Turbo is based on Archify `v3.3.4`. Install Turbo from `Wirtzer/archify-turbo`. The installed skills are named `archify` and `archify-pr`.
 
 ### 1. Install
 
@@ -310,24 +312,32 @@ Open [`examples/web-app.html`](examples/web-app.html) locally to try the complet
 Paste this to your agent:
 
 ```text
-Install Archify for me by reading https://raw.githubusercontent.com/tt-a1i/archify/main/llms.txt
+Install Archify Turbo for me by reading https://raw.githubusercontent.com/Wirtzer/archify-turbo/main/llms.txt
 ```
 
-Or install without prompts. Pass one agent, or repeat `--agent` for every switcher target (`cursor`, `codex`, `claude-code`, `opencode`, `github-copilot`). `--copy` copies the skill instead of symlinking:
+**With the Skills CLI**
 
-Cursor only:
+With Node.js 22.20 or later, run this from the project where you use Codex. This installs both skills for that project.
 
 ```bash
-npx -y skills@latest add https://archify.si --skill archify --skill archify-pr --agent cursor --global --copy --yes
+npx -y skills@latest add Wirtzer/archify-turbo --skill archify --skill archify-pr --agent codex --copy --yes
+```
+
+To check the install, run `node .agents/skills/archify/bin/archify.mjs doctor`. For another agent, change `--agent`. Use `--global` if you want the skills across projects.
+
+For a global Cursor install:
+
+```bash
+npx -y skills@latest add Wirtzer/archify-turbo --skill archify --skill archify-pr --agent cursor --global --copy --yes
 ```
 
 Or, only if you want all five agents:
 
 ```bash
-npx -y skills@latest add https://archify.si --skill archify --skill archify-pr --agent cursor --agent codex --agent claude-code --agent opencode --agent github-copilot --global --copy --yes
+npx -y skills@latest add Wirtzer/archify-turbo --skill archify --skill archify-pr --agent cursor --agent codex --agent claude-code --agent opencode --agent github-copilot --global --copy --yes
 ```
 
-The default install includes the `archify-pr` companion. It stays silent for docs, lockfiles, formatting and other small changes and offers a diagram only for material diffs while you prepare a PR. Add `[archify pr: on-demand]` to your agent's global rules file to disable those offers. To keep only `/archify`, remove the companion with `npx -y skills@latest remove archify-pr --agent cursor --global --yes` (omit `--global` for a project-only install). If you already have only `/archify`, add the companion with `npx -y skills@latest add https://archify.si --skill archify-pr --agent cursor --global --copy --yes`.
+The default install includes the `archify-pr` companion. It stays silent for docs, lockfiles, formatting and other small changes and offers a diagram only for material diffs while you prepare a PR. Add `[archify pr: on-demand]` to your agent's global rules file to disable those offers. To keep only `/archify`, remove the companion with `npx -y skills@latest remove archify-pr --agent cursor --global --yes` (omit `--global` for a project-only install). If you already have only `/archify`, add the companion with `npx -y skills@latest add Wirtzer/archify-turbo --skill archify-pr --agent cursor --global --copy --yes`.
 
 <details>
 <summary>More installation options and update-check details</summary>
@@ -335,24 +345,16 @@ The default install includes the `archify-pr` companion. It stays silent for doc
 To try without installing:
 
 ```bash
-npx skills use tt-a1i/archify@archify --agent codex
+npx skills use Wirtzer/archify-turbo@archify --agent codex
 ```
 
-[DSH community opt-in](integrations/deepseek-harness/README.md): `dsh plugin --profile web add @tt-a1i/archify-dsh@1.2.0`
-
-The [agent switcher](https://archify.si/start.html?agent=cursor&type=architecture) covers `cursor`, `codex`, `claude-code`, `opencode`, and `github-copilot`.
-
-Archify may GET the fixed stable manifest solely to show an optional reminder; it never downloads or installs updates. Successful checks wait about 24 hours (±20%); active use retries failures after 6, then 24 hours. The server sees normal HTTP metadata (IP and time), but receives no version, Agent, project data, prompts, account/device ID, or ETag. You decide whether and when to update. Set `ARCHIFY_UPDATE_CHECK_DISABLED=1` to disable networking and reminder-state writes. A slow check can finish in the background and show its reminder on the next delivery. When an update is known, delivered pages show a dismissible notice in the top bar on wide diagrams when space allows, and in the footer otherwise. The notice works offline and makes zero network requests. It includes a one-click copy button for an Agent update prompt and a release notes link. Pass `--no-update-notice` or set `ARCHIFY_UPDATE_NOTICE_DISABLED=1` to keep pages unchanged.
+Turbo inherits the original Archify release reminder. To refresh Turbo, install from `Wirtzer/archify-turbo` again using the same agent and scope. Set `ARCHIFY_UPDATE_CHECK_DISABLED=1` to turn off the release reminder and its network check.
 
 </details>
 
 ### Stay updated
 
-- **Get release notifications:** select **Watch → Custom → Releases** at the top of this GitHub repository. Starring the project does not subscribe you to release notifications.
-- **See what changed:** [Release notes](https://github.com/tt-a1i/archify/releases).
-- **Use a feed reader:** [Subscribe to the release feed](https://github.com/tt-a1i/archify/releases.atom).
-
-Installations with the update checker also check for newer stable releases during diagram delivery and can show a reminder. Older installations without the checker need a manual update to gain this feature. You choose whether and when to upgrade; Archify never installs updates automatically.
+Follow [Archify Turbo changes](https://github.com/Wirtzer/archify-turbo/commits/main/) in this fork.
 
 ### 2. Start from a description — no repository required
 

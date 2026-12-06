@@ -5,9 +5,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const paste = 'Install Archify for me by reading https://raw.githubusercontent.com/tt-a1i/archify/main/llms.txt';
-const cursorCommand = 'npx -y skills@latest add https://archify.si --skill archify --skill archify-pr --agent cursor --global --copy --yes';
-const discovery = 'npx -y skills@latest add https://archify.si --list --full-depth';
+const source = 'Wirtzer/archify-turbo';
+const paste = `Install Archify Turbo for me by reading https://raw.githubusercontent.com/${source}/main/llms.txt`;
+const cursorCommand = `npx -y skills@latest add ${source} --skill archify --skill archify-pr --agent cursor --global --copy --yes`;
+const codexCommand = `npx -y skills@latest add ${source} --skill archify --skill archify-pr --agent codex --copy --yes`;
+const discovery = `npx -y skills@latest add ${source} --list --full-depth`;
 const doctor = 'node <installed-path>/bin/archify.mjs doctor';
 
 const readmes = [
@@ -39,7 +41,7 @@ test('llms.txt states the package version and the bounded install', () => {
   const site = read('docs/llms.txt');
   assert.equal(site, root);
   assert.match(root, new RegExp(`^Version: ${version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
-  assert.match(root, /https:\/\/github\.com\/tt-a1i\/archify/);
+  assert.ok(root.includes(`Repository: https://github.com/${source}`));
   assert.match(root, /https:\/\/archify\.si/);
   assert.match(root, /confirm the scope before you install/i);
   assert.match(root, /exactly two skills, named `archify` and `archify-pr`/);
@@ -52,12 +54,13 @@ test('llms.txt states the package version and the bounded install', () => {
   assert.match(root, /ten diagram types/i);
   assert.match(root, /one-page explainer/i);
   for (const agent of switcherAgents()) assert.match(root, new RegExp(`\\b${agent}\\b`));
+  for (const match of root.matchAll(/skills@latest add (\S+)/g)) assert.equal(match[1], source);
   assert.ok(root.length < 4000, 'llms.txt should stay a bounded agent brief');
 });
 
 test('localized quick starts show the agent prompt and non-interactive flags', () => {
   const agents = switcherAgents();
-  const multi = `npx -y skills@latest add https://archify.si --skill archify --skill archify-pr ${agents.map((agent) => `--agent ${agent}`).join(' ')} --global --copy --yes`;
+  const multi = `npx -y skills@latest add ${source} --skill archify --skill archify-pr ${agents.map((agent) => `--agent ${agent}`).join(' ')} --global --copy --yes`;
   const wall = 'https://raw.githubusercontent.com/tt-a1i/archify/contributors/contributors.svg';
   const graph = 'https://github.com/tt-a1i/archify/graphs/contributors';
 
@@ -76,6 +79,13 @@ test('localized quick starts show the agent prompt and non-interactive flags', (
       .map(match => match[1].trim().split('\n'));
     assert.ok(installBlocks.some(lines => lines.length === 1 && lines[0] === cursorCommand), `${filename}: one copied block must install only Cursor`);
     assert.ok(installBlocks.some(lines => lines.length === 1 && lines[0] === multi), `${filename}: all-agent install must be a separate choice`);
+    for (const match of readme.matchAll(/skills@latest add (\S+)/g)) {
+      assert.equal(match[1], source, `${filename}: install examples must use the Turbo fork`);
+    }
+    assert.ok(!readme.includes('https://raw.githubusercontent.com/tt-a1i/archify/main/llms.txt'));
+    if (filename === 'README.md') {
+      assert.ok(installBlocks.some(lines => lines.length === 1 && lines[0] === codexCommand));
+    }
     const stars = readme.lastIndexOf('## Star History');
     const wallAt = readme.indexOf(wall);
     assert.ok(wallAt > installAt && wallAt < stars, `${filename}: contributors wall must precede Star History`);

@@ -1,14 +1,14 @@
-# Archify
+# Archify Turbo
 
-> Turn any idea, everyday plan, concept, workflow, Mermaid draft, or codebase into a polished interactive HTML diagram (ten diagram types: architecture, workflow, sequence, dataflow, lifecycle, ERD, class, tree, timeline, waterfall) or a 4-style one-page explainer, plus built-in Architecture Diagnosis for codebases and 1080p Story video export — zero diagram syntax, layout-checked, offline HTML. Free and open source (Apache-2.0).
+> Create validated interactive HTML from descriptions, codebases, or Mermaid flowcharts. Archify Turbo supports ten diagram types, one-page explainers, Architecture Diagnosis and Story video export. Free and open source (Apache-2.0).
 
 Version: 3.3.4
-Repository: https://github.com/tt-a1i/archify
-Website: https://archify.si
+Repository: https://github.com/Wirtzer/archify-turbo
+Upstream documentation: https://archify.si
 
 ## Install for the user
 
-If you are an agent asked to install Archify, do only the steps below. Tell the user what each command will run, then wait for them to confirm the scope before you install. Do not generate a diagram, scan a repository, or update anything else as part of installation.
+If you are an agent asked to install Archify Turbo, do only the steps below. Tell the user what each command will run, then wait for them to confirm the scope before you install. Do not generate a diagram, scan a repository, or update anything else as part of installation.
 
 Confirm this scope first:
 
@@ -17,7 +17,7 @@ Confirm this scope first:
 
 1. Discover the skills. This only lists the package; it does not install it.
 
-   `npx -y skills@latest add https://archify.si --list --full-depth`
+   `npx -y skills@latest add Wirtzer/archify-turbo --list --full-depth`
 
    Stop unless the listing contains exactly two skills, named `archify` and `archify-pr`.
 
@@ -27,21 +27,21 @@ Confirm this scope first:
 
    One agent:
 
-   `npx -y skills@latest add https://archify.si --skill archify --skill archify-pr --agent <agent> --global --copy --yes`
+   `npx -y skills@latest add Wirtzer/archify-turbo --skill archify --skill archify-pr --agent <agent> --global --copy --yes`
 
    Several agents, by repeating `--agent`:
 
-   `npx -y skills@latest add https://archify.si --skill archify --skill archify-pr --agent cursor --agent codex --agent claude-code --agent opencode --agent github-copilot --global --copy --yes`
+   `npx -y skills@latest add Wirtzer/archify-turbo --skill archify --skill archify-pr --agent cursor --agent codex --agent claude-code --agent opencode --agent github-copilot --global --copy --yes`
 
-   Omit `--global` for a project-only install. Do not add other skills, agents, sources, or force flags.
+   Omit `--global` for a project-only install. Do not add other skills, agents, sources, or force flags. Use the same fork when refreshing Turbo.
 
 3. Verify with the installed package. `<installed-path>` is the directory the installer reported for `archify` (a global copy is often under a `skills/archify` directory the agent already scans; a project copy is often `.agents/skills/archify`). The companion is installed beside it as `archify-pr`.
 
-   `node <installed-path>/bin/archify.mjs doctor`
+   Confirm the installed `archify` directory contains `references/workflow-repair.md`, then run `node <installed-path>/bin/archify.mjs doctor`.
 
-   Report each selected target and its verification result. Say Archify is ready only for targets whose installation and doctor check succeeded; report skipped or failed targets separately. They can ask for any of the ten diagram types, or a one-page explainer. `/archify-pr` offers a diagram while they prepare a material pull request.
+   Report each selected target and its verification result. Say Archify Turbo is ready only for targets whose installation and doctor check succeeded; report skipped or failed targets separately. They can ask for any of the ten diagram types, or a one-page explainer. `/archify-pr` offers a diagram while they prepare a material pull request.
 
-If you were only asked to install Archify, stop here and do not fetch the reference links below.
+If you were only asked to install Archify Turbo, stop here and do not fetch the reference links below.
 
 ## Documentation and verified examples
 
