@@ -6,21 +6,33 @@ Archify Turbo builds on [tt-a1i’s Archify](https://github.com/tt-a1i/archify) 
 
 ## Workflow A/B results
 
-The first compact workflow guide used **47.2% fewer model tokens** than original Archify. Compared with the previous Turbo build, the latest update used **16.8% fewer tokens for creation** and **19.6% fewer for repairs**.
+Against original Archify, **Archify Turbo used 50.3% fewer model tokens, cut median workflow creation time by 27.9%, and halved retries**.
 
-| A/B comparison | Model tokens | Median end-to-end time | Retries |
+| Original Archify → Archify Turbo | Model tokens | Median end-to-end time | Retries |
 | --- | ---: | ---: | ---: |
-| Original Archify → first compact guide · workflow creation | 47.2% fewer | 52.4% lower | 66.7% fewer |
-| Previous Turbo → updated Turbo · workflow creation | 16.8% fewer | 41.6% lower | 0% change |
-| Previous Turbo → updated Turbo · seeded workflow repairs | 19.6% fewer | 80.4% lower | Zero in both builds |
+| Create a workflow | 50.3% fewer | 27.9% lower | 50.0% fewer |
+| Repair a seeded node overlap | 38.8% fewer | 30.4% lower | Zero in both builds |
 
-**Original Archify** is upstream v3.3.4 at [`a6bc02e`](https://github.com/tt-a1i/archify/commit/a6bc02e150bc12c9394433d16fb063d03a046769), tested with its original workflow instructions. The first comparison isolates the [compact guide (`179273d`)](https://github.com/Wirtzer/archify-turbo/commit/179273d) across eight workflow creation pairs. The latest comparison measures [shorter prompts and targeted repairs (`815ded4`)](https://github.com/Wirtzer/archify-turbo/commit/815ded4) against [previous Turbo (`f9b4fae`)](https://github.com/Wirtzer/archify-turbo/commit/f9b4fae), which already included the compact guide, Mermaid input and viewer minification. Each row reports its own measured baseline.
+We ran the same four native JSON workflow requests twice on the packaged builds, plus two paired runs of a deliberately overlapping node. Both builds used GPT-6 Luna through Codex CLI. Token totals include input, output and retries. Wall time includes model calls and Archify checks. Turbo was faster in 7 of 8 creation pairs and 1 of 2 repair pairs. The repair result is based on one defect and two repetitions.
 
-The studies used GPT-6 Luna through Codex CLI and Archify's native quality checks. Token totals include input and output across attempts. Wall time includes model calls and local checks. The compact guide was faster in 6 of 8 pairs. The latest update was faster in 4 of 8 creation pairs and 3 of 4 seeded repair pairs. Individual timings varied.
+The baseline was [original Archify v3.3.4 (`a6bc02e`)](https://github.com/tt-a1i/archify/commit/a6bc02e150bc12c9394433d16fb063d03a046769). The other arm was [current Archify Turbo (`f13faf3`)](https://github.com/Wirtzer/archify-turbo/commit/f13faf3bb05ce76e1fe7eac9ebdd00e9045befbb).
 
 ### Pytest quality checks
 
-All 24 outputs in the latest A/B passed the same native showcase validation, delivery, provenance and Chrome checks. Pytest verified lane ownership, exact labels, directed edges, named branches and requested vertical placement. Seeded tests reproduced a node overlap and an undeclared Mermaid endpoint, rejected out-of-scope patches, and verified the repaired diagrams. Pytest also ran 89 native regression checks and an installed-package smoke test. A blinded review found all 24 screenshots readable at 1440 × 900. [Viewer minification regression tests](test/pytest/README.md)
+All 20 outputs in the direct A/B passed native showcase validation, delivery, provenance and Chrome checks. Pytest verified lanes, labels, directed edges, named branches and requested placement. It also verified both builds rejected the seeded overlap and accepted the scoped fix. All 20 screenshots passed a blinded readability review. Earlier checks covered 89 native regressions, Mermaid endpoint repairs and the installed package. [Viewer minification regression tests](test/pytest/README.md)
+
+### Earlier A/B tests
+
+<details>
+<summary>Results for the compact guide and the later prompt and repair update</summary>
+
+| Comparison | Model tokens | Median end-to-end time | Retries |
+| --- | ---: | ---: | ---: |
+| Original Archify → first compact guide (`179273d`) · workflow creation | 47.2% fewer | 52.4% lower | 66.7% fewer |
+| Previous Turbo (`f9b4fae`) → shorter prompts (`815ded4`) · workflow creation | 16.8% fewer | 41.6% lower | 0% change |
+| Previous Turbo (`f9b4fae`) → targeted repairs (`815ded4`) · seeded repairs | 19.6% fewer | 80.4% lower | Zero in both builds |
+
+</details>
 
 ## Upstream Archify documentation
 
